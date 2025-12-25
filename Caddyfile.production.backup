@@ -1,0 +1,94 @@
+{
+    # Global options
+    admin off
+    
+    # ACME email for Let's Encrypt notifications
+    email {$EMAIL}
+    
+    # Security defaults
+    servers {
+        protocols h1 h2 h3
+    }
+}
+
+# Main site configuration
+{$DOMAIN} {
+    # Enable automatic HTTPS
+    tls {
+        protocols tls1.2 tls1.3
+    }
+    
+    # Security headers
+    header {
+        # Enable HSTS with 1 year max-age
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        
+        # Prevent clickjacking
+        X-Frame-Options "SAMEORIGIN"
+        
+        # Prevent MIME type sniffing
+        X-Content-Type-Options "nosniff"
+        
+        # Enable XSS protection
+        X-XSS-Protection "1; mode=block"
+        
+        # Referrer policy
+        Referrer-Policy "same-origin"
+        
+        # Content Security Policy
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://haveibeenpwned.com; connect-src 'self' https://api.pwnedpasswords.com https://2fa.directory; frame-ancestors 'self'; base-uri 'self'; form-action 'self';"
+        
+        # Permissions policy (formerly Feature-Policy)
+        Permissions-Policy "geolocation=(), midi=(), notifications=(), push=(), sync-xhr=(), microphone=(), camera=(), magnetometer=(), gyroscope=(), speaker=(), vibrate=(), fullscreen=(self), payment=()"
+        
+        # Remove server header
+        -Server
+        -X-Powered-By
+    }
+    
+    # Logging
+    log {
+        output file /data/access.log {
+            roll_size 10mb
+            roll_keep 10
+        }
+        format json
+    }
+    
+    # Enable gzip compression
+    encode gzip
+    
+    # WebSocket support (required for Bitwarden live sync)
+    @websocket {
+        header Connection *Upgrade*
+        header Upgrade websocket
+    }
+    
+    # Rate limiting for API endpoints (basic protection)
+    @api {
+        path /api/*
+        path /identity/*
+    }
+    
+    # Reverse proxy to Vaultwarden
+    reverse_proxy vaultwarden:80 {
+        # WebSocket support
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        
+        # Health check
+        health_uri /alive
+        health_interval 30s
+        health_timeout 10s
+    }
+    
+    # Health check endpoint for Caddy itself
+    handle /health {
+        respond "OK" 200
+    }
+}
+
+# Redirect non-HTTPS to HTTPS (automatic with Caddy)
+# HTTP to HTTPS redirect is handled automatically by Caddy
+

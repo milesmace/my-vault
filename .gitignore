@@ -1,0 +1,45 @@
+# Environment variables (contains secrets!)
+.env
+.env.local
+.env.*.local
+
+# Docker volumes and data
+vaultwarden-data/
+caddy-data/
+caddy-config/
+
+# Backups (contain sensitive data)
+backups/
+*.sqlite3
+*.sql
+*.db
+
+# Logs
+*.log
+logs/
+
+# Compressed backups
+*.tar.gz
+*.tar.bz2
+*.zip
+
+# Temporary files
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+
